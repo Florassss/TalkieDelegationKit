@@ -1,0 +1,32 @@
+# Runs once this package lives in its own GitHub repository.
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+
+  release:
+    # A pushed tag like v0.1.0 builds a universal `delegate` binary and attaches it to a draft release.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift build -c release --arch arm64 --arch x86_64 --product delegate
+      - run: |
+          cp .build/apple/Products/Release/delegate delegate
+          tar -czf delegate-${GITHUB_REF_NAME}-macos-universal.tar.gz delegate
+          shasum -a 256 delegate-${GITHUB_REF_NAME}-macos-universal.tar.gz > checksums.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --generate-notes delegate-*.tar.gz checksums.txt
