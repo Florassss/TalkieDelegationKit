@@ -1,32 +1,24 @@
-# Runs once this package lives in its own GitHub repository.
+# On every push and pull request: run the tests, build the downloadable SDK
+# zip, check it, and keep the zip as a workflow artifact for a week.
 name: CI
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
+    branches: ["**"]
   pull_request:
 
 jobs:
-  test:
+  test-and-build:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: swift test
-
-  release:
-    # A pushed tag like v0.1.0 builds a universal `delegate` binary and attaches it to a draft release.
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: test
-    runs-on: macos-15
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift build -c release --arch arm64 --arch x86_64 --product delegate
-      - run: |
-          cp .build/apple/Products/Release/delegate delegate
-          tar -czf delegate-${GITHUB_REF_NAME}-macos-universal.tar.gz delegate
-          shasum -a 256 delegate-${GITHUB_REF_NAME}-macos-universal.tar.gz > checksums.txt
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --generate-notes delegate-*.tar.gz checksums.txt
+      - name: Tests
+        run: swift test
+      - name: Build the SDK zip
+        run: scripts/build-sdk.sh "ci-${GITHUB_SHA::7}"
+      - name: Check the SDK zip
+        run: scripts/verify-sdk.sh "ci-${GITHUB_SHA::7}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TalkieDelegationKit-sdk
+          path: .build/sdk/TalkieDelegationKit-*.zip*
+          retention-days: 7

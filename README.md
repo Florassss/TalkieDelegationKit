@@ -34,7 +34,12 @@ Advisory, never blocking:
 
 Optional, off by default: a **reviewer** job. With `review: .afterChanges(agent:)`, after a worker finishes with changes a read-only agent checks them against the brief, and its report lands in `outcome.review`.
 
-## Swift
+## Download
+
+Each [release](https://github.com/Florassss/TalkieDelegationKit/releases) has a zip with a prebuilt `TalkieDelegationKit.xcframework` (drag it into Xcode, set Embed & Sign), the `delegate` command line tool, and a short README. No Swift Package Manager needed.
+
+## Swift Package Manager
+
 
 ```swift
 // Package.swift
@@ -110,7 +115,7 @@ execFile("delegate", ["run", "--brief", "brief.json", "--folder", dir, "--json"]
 ```sh
 swift build
 swift test          # 25 tests; the runner tests use a fake `claude` script in a scratch git repo
-swift build -c release --arch arm64 --arch x86_64   # universal `delegate` binary (macOS)
+scripts/build-sdk.sh 0.1.0 && scripts/verify-sdk.sh 0.1.0   # the downloadable zip (needs Xcode)
 ```
 
 This is a standalone package, so `swift build` here doesn't touch Talkie's app signature. Talkie itself is still built with Xcode Cmd+R.
@@ -128,6 +133,10 @@ Add the folder as a local package in Xcode (File > Add Package Dependencies > Ad
 | `CodingAgentKind` | `AgentKind` |
 
 Talkie keeps its own things: the job card, the glance strip, spoken notices, the conversation archive, and the sign-in token from its Keychain (pass it as `EnvironmentPolicy(addedVariables: ["CLAUDE_CODE_OAUTH_TOKEN": token])`).
+
+## Releasing
+
+On GitHub: **Actions → Release → Run workflow**, type the version (it must match `version` in `Sources/delegate/main.swift`). It runs the tests, builds and checks the zip, and creates a draft release. Publish the draft to create the tag. CI also builds the zip on every push, as a downloadable workflow artifact.
 
 ## Status
 

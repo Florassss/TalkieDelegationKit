@@ -7,3 +7,4 @@
 - Advisory warnings: one writer per folder, more than 4 running jobs, weak brief.
 - Optional read-only reviewer, off by default.
 - `delegate` command line tool with JSON output.
+- Downloadable SDK zip per release: prebuilt XCFramework, `delegate` binary, README. Release button in Actions.
