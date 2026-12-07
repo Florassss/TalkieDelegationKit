@@ -26,4 +26,14 @@ xcrun swiftc -F "$SLICE" -framework TalkieDelegationKit -Xlinker -rpath -Xlinker
 "$CHECK/app"
 "$STAGE/bin/delegate" version
 printf 'Outcome: ok\nNeeds you: nothing\n' | "$STAGE/bin/delegate" parse-report
+echo "== dmg"
+MOUNT="$CHECK/mount"
+mkdir -p "$MOUNT"
+hdiutil attach -nobrowse -readonly -mountpoint "$MOUNT" "$ROOT/.build/sdk/TalkieDelegationKit-$VERSION.dmg" >/dev/null
+trap 'hdiutil detach "$MOUNT" -quiet || true' EXIT
+for item in TalkieDelegationKit.xcframework bin/delegate README.md LICENSE examples/brief.json; do
+  [ -e "$MOUNT/$item" ] || { echo "the DMG is missing $item"; exit 1; }
+done
+"$MOUNT/bin/delegate" version
+(cd "$ROOT/.build/sdk" && shasum -a 256 -c SHA256SUMS.txt)
 echo "SDK verified"

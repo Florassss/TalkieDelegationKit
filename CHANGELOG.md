@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Releases also ship a DMG with the same contents as the zip, and one SHA256SUMS.txt for both.
+
 ## 0.1.0 (unreleased)
 
 - Fixed-field `Brief` and `Report`, with a `needsYou` job status.

@@ -4,6 +4,7 @@
 #     TalkieDelegationKit.xcframework   prebuilt, universal (Apple silicon + Intel), macOS 13+
 #     bin/delegate                       the command line tool, universal
 #     README.md, LICENSE, examples/brief.json
+# packaged twice: as a .zip and as a .dmg (same contents), plus SHA256SUMS.txt.
 # Usage: scripts/build-sdk.sh <version>     (run on a Mac with Xcode; CI does this)
 set -euo pipefail
 
@@ -63,5 +64,9 @@ sed -i '' "s/{{VERSION}}/$VERSION/g" "$STAGE/README.md"
 
 echo "== zip"
 (cd "$WORK" && ditto -c -k --keepParent "$NAME" "$NAME.zip")
-(cd "$WORK" && shasum -a 256 "$NAME.zip" > "$NAME.zip.sha256")
-echo "Built $WORK/$NAME.zip"
+
+echo "== dmg"
+hdiutil create -volname "TalkieDelegationKit $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$WORK/$NAME.dmg"
+
+(cd "$WORK" && shasum -a 256 "$NAME.zip" "$NAME.dmg" > SHA256SUMS.txt)
+echo "Built $WORK/$NAME.zip and $WORK/$NAME.dmg"

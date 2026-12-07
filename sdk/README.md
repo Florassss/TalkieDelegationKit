@@ -2,7 +2,7 @@
 
 Hand a brief to Claude Code or Codex, let it work in a folder, and get back a report that says what changed, how it was checked, and whether it needs you.
 
-This download has everything prebuilt for macOS 13 or later, on Apple silicon and Intel:
+This download (zip or DMG, same contents) has everything prebuilt for macOS 13 or later, on Apple silicon and Intel:
 
 | | |
 |---|---|
@@ -57,8 +57,10 @@ To answer a job that stopped on "Needs you", start `Job.continuing(job, sessionI
 ## Use the command line tool
 
 ```sh
-# The download is unsigned, so clear macOS's quarantine flag once:
-xattr -d com.apple.quarantine bin/delegate
+# The download isn't signed with an Apple Developer ID yet, so macOS blocks
+# the tool the first time. Clear the flag once (or use System Settings →
+# Privacy & Security → Open Anyway after the first attempt):
+xattr -d com.apple.quarantine bin/delegate     # if you copied it out of the DMG, use that path
 sudo cp bin/delegate /usr/local/bin/    # optional
 
 delegate run --brief examples/brief.json --folder ~/code/web --json
