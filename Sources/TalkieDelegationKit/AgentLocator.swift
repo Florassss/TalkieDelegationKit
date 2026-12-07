@@ -50,16 +50,25 @@ public final class AgentLocator: @unchecked Sendable {
     /// The CLI's `--help` text, used to pass only flags this version knows.
     func helpText(for agent: AgentKind, executablePath: String, subcommand: [String] = []) async -> String {
         let key = ([executablePath] + subcommand).joined(separator: " ")
-        lock.lock()
-        if let cached = cachedHelp[key] { lock.unlock(); return cached }
-        lock.unlock()
+        if let cached = cachedHelpText(forKey: key) { return cached }
         let result = try? await ProcessRunner.run(.init(
             executablePath: executablePath, arguments: subcommand + ["--help"], standardInput: nil,
             workingDirectory: nil, useLoginShell: false, environment: EnvironmentPolicy(), timeout: 15
         ))
         let help = (result?.standardOutput ?? "") + (result?.standardError ?? "")
-        lock.lock(); cachedHelp[key] = help; lock.unlock()
+        storeHelpText(help, forKey: key)
         return help
+    }
+
+    // Synchronous, so the lock is never held across an await.
+    private func cachedHelpText(forKey key: String) -> String? {
+        lock.lock(); defer { lock.unlock() }
+        return cachedHelp[key]
+    }
+
+    private func storeHelpText(_ help: String, forKey key: String) {
+        lock.lock(); defer { lock.unlock() }
+        cachedHelp[key] = help
     }
 
     private static func lookUpInShell(_ name: String) -> String? {

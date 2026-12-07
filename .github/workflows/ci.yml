@@ -1,9 +1,9 @@
-# On every push and pull request: run the tests, build the downloadable SDK
+# On pushes to main and on pull requests: run the tests, build the downloadable SDK
 # zip, check it, and keep the zip as a workflow artifact for a week.
 name: CI
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
 
 jobs:
