@@ -5,7 +5,7 @@ import Foundation
 // Progress goes to standard error; the result goes to standard output.
 // Exit codes: 0 done, 2 needs you, 1 failed, 130 stopped.
 
-let version = "0.1.0"
+let version = "0.1.1"
 
 let usage = """
     delegate \(version): hand a brief to Claude Code or Codex and get a structured report back.

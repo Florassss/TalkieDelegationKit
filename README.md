@@ -38,6 +38,8 @@ Optional, off by default: a **reviewer** job. With `review: .afterChanges(agent:
 
 Each [release](https://github.com/Florassss/TalkieDelegationKit/releases) has a zip and a DMG (same contents) with a prebuilt `TalkieDelegationKit.xcframework` (drag it into Xcode, set Embed & Sign), the `delegate` command line tool, and a short README. No Swift Package Manager needed.
 
+Direct link to the newest DMG: https://github.com/Florassss/TalkieDelegationKit/releases/latest/download/TalkieDelegationKit.dmg
+
 ## Swift Package Manager
 
 

@@ -37,8 +37,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
+          # Unversioned copies give a link that always points at the newest release:
+          # https://github.com/<owner>/<repo>/releases/latest/download/TalkieDelegationKit.dmg
+          cp ".build/sdk/TalkieDelegationKit-$VERSION.dmg" .build/sdk/TalkieDelegationKit.dmg
+          cp ".build/sdk/TalkieDelegationKit-$VERSION.zip" .build/sdk/TalkieDelegationKit.zip
           gh release create "v$VERSION" --draft --target "$GITHUB_SHA" \
             --title "TalkieDelegationKit $VERSION" --generate-notes \
             ".build/sdk/TalkieDelegationKit-$VERSION.zip" \
             ".build/sdk/TalkieDelegationKit-$VERSION.dmg" \
+            .build/sdk/TalkieDelegationKit.dmg \
+            .build/sdk/TalkieDelegationKit.zip \
             ".build/sdk/SHA256SUMS.txt"
