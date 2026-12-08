@@ -1,5 +1,5 @@
 # On pushes to main and on pull requests: run the tests, build the downloadable SDK
-# zip, check it, and keep the zip as a workflow artifact for a week.
+# zip and DMG, check them, and keep them as a workflow artifact for a week.
 name: CI
 on:
   push:
@@ -20,5 +20,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: TalkieDelegationKit-sdk
-          path: .build/sdk/TalkieDelegationKit-*.zip*
+          path: |
+            .build/sdk/TalkieDelegationKit-*.zip
+            .build/sdk/TalkieDelegationKit-*.dmg
+            .build/sdk/SHA256SUMS.txt
           retention-days: 7

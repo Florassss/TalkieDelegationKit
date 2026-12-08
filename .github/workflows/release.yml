@@ -1,6 +1,6 @@
 # The Release button: Actions → Release → Run workflow, type a version.
-# Tests, builds and checks the SDK zip, then creates a DRAFT release with the
-# zip attached. The tag (v<version>) is created when you publish the draft.
+# Tests, builds and checks the SDK zip and DMG, then creates a DRAFT release
+# with both attached. The tag (v<version>) is created when you publish the draft.
 name: Release
 on:
   workflow_dispatch:
@@ -37,7 +37,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
+          # Unversioned copies give a link that always points at the newest release:
+          # https://github.com/<owner>/<repo>/releases/latest/download/TalkieDelegationKit.dmg
+          cp ".build/sdk/TalkieDelegationKit-$VERSION.dmg" .build/sdk/TalkieDelegationKit.dmg
+          cp ".build/sdk/TalkieDelegationKit-$VERSION.zip" .build/sdk/TalkieDelegationKit.zip
           gh release create "v$VERSION" --draft --target "$GITHUB_SHA" \
             --title "TalkieDelegationKit $VERSION" --generate-notes \
             ".build/sdk/TalkieDelegationKit-$VERSION.zip" \
-            ".build/sdk/TalkieDelegationKit-$VERSION.zip.sha256"
+            ".build/sdk/TalkieDelegationKit-$VERSION.dmg" \
+            .build/sdk/TalkieDelegationKit.dmg \
+            .build/sdk/TalkieDelegationKit.zip \
+            ".build/sdk/SHA256SUMS.txt"
