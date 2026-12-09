@@ -138,8 +138,18 @@ Talkie keeps its own things: the job card, the glance strip, spoken notices, the
 
 ## Releasing
 
-On GitHub: **Actions → Release → Run workflow**, type the version (it must match `version` in `Sources/delegate/main.swift`). It runs the tests, builds and checks the zip, and creates a draft release. Publish the draft to create the tag. CI also builds the zip on every push, as a downloadable workflow artifact.
+Releases are automatic. To ship a version:
+
+1. Bump `version` in `Sources/delegate/main.swift` (e.g. `0.1.2`).
+2. Add a `## 0.1.2` section to `CHANGELOG.md`; it becomes the release notes.
+3. Merge to `main`.
+
+The Release workflow sees a version with no release yet, runs the tests, builds and checks the zip and DMG, and publishes release `v0.1.2` (which creates the tag). Pushes that don't change the version do nothing. **Actions → Release → Run workflow** does the same by hand, for example to retry a failed run. CI also builds the zip on every push and pull request, as a downloadable workflow artifact.
+
+### How this fits with Talkie
+
+TalkieDelegationKit is the open part: public source, MIT, and public releases that anyone can download. The Talkie app's source stays private, and Talkie uses this SDK like any other consumer. Talkie's own app downloads are built and published separately, not from this repository.
 
 ## Status
 
-0.1.0, first cut. Not yet run against real `claude` / `codex` on a Mac; the tests use a fake agent.
+0.1.x, early. Not yet run against real `claude` / `codex` on a Mac; the tests use a fake agent.

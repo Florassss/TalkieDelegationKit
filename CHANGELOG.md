@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Releases are automatic: merging a new version to `main` publishes it (no draft step). The notes come from this file.
+
 ## 0.1.1
 
 - Releases also ship a DMG with the same contents as the zip, and one SHA256SUMS.txt for both.
