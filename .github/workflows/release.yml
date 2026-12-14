@@ -1,48 +1,73 @@
-# The Release button: Actions → Release → Run workflow, type a version.
-# Tests, builds and checks the SDK zip and DMG, then creates a DRAFT release
-# with both attached. The tag (v<version>) is created when you publish the draft.
+# Automatic releases. To ship a new version, bump `version` in
+# Sources/delegate/main.swift, add a matching "## <version>" section to CHANGELOG.md,
+# and merge to main. This workflow sees a version that has no release yet, runs the
+# tests, builds and checks the SDK zip and DMG, and publishes release v<version>
+# (which creates the tag). Pushes that don't change the version do nothing.
+#
+# Actions → Release → Run workflow does the same by hand, e.g. to retry a failed run.
 name: Release
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Version, e.g. 0.1.0"
-        required: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      needed: ${{ steps.version.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is this version released yet?
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/^let version = "\(.*\)"$/\1/p' Sources/delegate/main.swift)
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Can't read a version like 0.1.0 from Sources/delegate/main.swift"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$VERSION is already released; nothing to do."
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            grep -q "^## $VERSION\$" CHANGELOG.md || { echo "CHANGELOG.md needs a '## $VERSION' section before $VERSION can be released"; exit 1; }
+            echo "v$VERSION is new; releasing."
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
+    needs: check
+    if: needs.check.outputs.needed == 'true'
     runs-on: macos-15
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check the version
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version must look like 0.1.0"; exit 1; }
-          grep -q "let version = \"$VERSION\"" Sources/delegate/main.swift || { echo "Sources/delegate/main.swift says a different version; update it first"; exit 1; }
       - name: Tests
         run: swift test
-      - name: Build the SDK zip
+      - name: Build the SDK zip and DMG
         run: scripts/build-sdk.sh "$VERSION"
-        env:
-          VERSION: ${{ inputs.version }}
-      - name: Check the SDK zip
+      - name: Check the SDK zip and DMG
         run: scripts/verify-sdk.sh "$VERSION"
-        env:
-          VERSION: ${{ inputs.version }}
-      - name: Create the draft release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
         run: |
+          # Release notes: this version's section of CHANGELOG.md.
+          awk -v v="## $VERSION" '$0==v{on=1;next} /^## /{on=0} on' CHANGELOG.md > .build/sdk/NOTES.md
           # Unversioned copies give a link that always points at the newest release:
           # https://github.com/<owner>/<repo>/releases/latest/download/TalkieDelegationKit.dmg
           cp ".build/sdk/TalkieDelegationKit-$VERSION.dmg" .build/sdk/TalkieDelegationKit.dmg
           cp ".build/sdk/TalkieDelegationKit-$VERSION.zip" .build/sdk/TalkieDelegationKit.zip
-          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" \
-            --title "TalkieDelegationKit $VERSION" --generate-notes \
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --latest \
+            --title "TalkieDelegationKit $VERSION" --notes-file .build/sdk/NOTES.md \
             ".build/sdk/TalkieDelegationKit-$VERSION.zip" \
             ".build/sdk/TalkieDelegationKit-$VERSION.dmg" \
             .build/sdk/TalkieDelegationKit.dmg \
